@@ -15,6 +15,6 @@ export default function robots(): MetadataRoute.Robots {
         "/signup",
       ],
     },
-    sitemap: "https://www.blanklogo.app/sitemap.xml",
+    sitemap: ["https://www.blanklogo.app/sitemap.xml", "https://www.blanklogo.app/learn/sitemap.xml"],
   };
 }

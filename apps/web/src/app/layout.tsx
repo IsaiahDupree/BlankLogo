@@ -99,6 +99,7 @@ export default function RootLayout({
           />
         </noscript>
         <Providers>{children}</Providers>
+      <nav aria-label="Practical guides" style={{textAlign:"center",padding:"24px"}}><a href="/learn">Guides and practical articles</a></nav>
       </body>
     </html>
   );

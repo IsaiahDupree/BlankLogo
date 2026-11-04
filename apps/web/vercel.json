@@ -1,5 +1,15 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
-  "outputDirectory": ".next"
+  "outputDirectory": ".next",
+  "rewrites": [
+    {
+      "source": "/learn",
+      "destination": "https://authority-os-iota.vercel.app/api/editorial/public/blanklogo"
+    },
+    {
+      "source": "/learn/:path*",
+      "destination": "https://authority-os-iota.vercel.app/api/editorial/public/blanklogo/:path*"
+    }
+  ]
 }
