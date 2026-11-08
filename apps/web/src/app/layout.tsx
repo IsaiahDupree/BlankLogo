@@ -3,11 +3,12 @@ import { Inter } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
 import Providers from "@/components/providers";
+import { analyticsId } from "@/lib/analytics-config";
 
 const inter = Inter({ subsets: ["latin"] });
 
-const META_PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID || "10039038026189444";
-const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA4_MEASUREMENT_ID;
+const META_PIXEL_ID = analyticsId(process.env.NEXT_PUBLIC_META_PIXEL_ID || "10039038026189444", "meta");
+const GA_MEASUREMENT_ID = analyticsId(process.env.NEXT_PUBLIC_GA4_MEASUREMENT_ID, "ga4");
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.blanklogo.app"),
@@ -42,7 +43,7 @@ export default function RootLayout({
                 window.dataLayer = window.dataLayer || [];
                 function gtag(){dataLayer.push(arguments);}
                 gtag('js', new Date());
-                gtag('config', '${GA_MEASUREMENT_ID}', {
+                gtag('config', ${JSON.stringify(GA_MEASUREMENT_ID)}, {
                   page_title: document.title,
                   page_location: window.location.href,
                 });
@@ -51,7 +52,7 @@ export default function RootLayout({
           </>
         ) : null}
         {/* Meta Pixel Base Code with CAPI Deduplication */}
-        <Script id="meta-pixel" strategy="afterInteractive">
+        {META_PIXEL_ID ? <Script id="meta-pixel" strategy="afterInteractive">
           {`
             !function(f,b,e,v,n,t,s)
             {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
@@ -61,7 +62,7 @@ export default function RootLayout({
             t.src=v;s=b.getElementsByTagName(e)[0];
             s.parentNode.insertBefore(t,s)}(window, document,'script',
             'https://connect.facebook.net/en_US/fbevents.js');
-            fbq('init', '${META_PIXEL_ID}');
+            fbq('init', ${JSON.stringify(META_PIXEL_ID)});
             
             // Generate event_id for CAPI deduplication
             var eventId = 'pv_' + Date.now().toString(36) + '_' + Math.random().toString(36).substring(2,10);
@@ -88,8 +89,8 @@ export default function RootLayout({
               }).catch(function() {});
             })();
           `}
-        </Script>
-        <noscript>
+        </Script> : null}
+        {META_PIXEL_ID ? <noscript>
           <img
             height="1"
             width="1"
@@ -97,7 +98,7 @@ export default function RootLayout({
             src={`https://www.facebook.com/tr?id=${META_PIXEL_ID}&ev=PageView&noscript=1`}
             alt=""
           />
-        </noscript>
+        </noscript> : null}
         <Providers>{children}</Providers>
       <nav aria-label="Practical guides" style={{textAlign:"center",padding:"24px"}}><a href="/learn">Guides and practical articles</a></nav>
       </body>

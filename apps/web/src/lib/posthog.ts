@@ -6,6 +6,7 @@
  */
 
 import posthog from 'posthog-js';
+import { pageViewProperties } from './analytics-config';
 
 // Configuration
 const POSTHOG_KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY || '';
@@ -29,7 +30,8 @@ export function initPostHog(): void {
   posthog.init(POSTHOG_KEY, {
     api_host: POSTHOG_HOST,
     person_profiles: 'identified_only',
-    capture_pageview: true,
+    // AnalyticsProvider owns the initial view and each Next route change.
+    capture_pageview: false,
     capture_pageleave: true,
     autocapture: true,
     session_recording: {
@@ -49,13 +51,11 @@ export function initPostHog(): void {
   console.log('[PostHog] Initialized');
 }
 
-// Track page views manually (if autocapture disabled)
+// One manual pageview per AnalyticsProvider route observation.
 export function trackPageView(url?: string): void {
   if (!initialized) return;
   
-  posthog.capture('$pageview', {
-    $current_url: url || window.location.href,
-  });
+  posthog.capture('$pageview', pageViewProperties(url, window.location.href));
 }
 
 // Track custom events
