@@ -1,4 +1,6 @@
 /** @type {import('next').NextConfig} */
+const { legacyApiRewrites } = require("./legacy-api-rewrites.cjs");
+
 const nextConfig = {
   transpilePackages: ["@blanklogo/shared"],
   eslint: {
@@ -8,6 +10,13 @@ const nextConfig = {
     serverActions: {
       bodySizeLimit: "10mb",
     },
+  },
+  async rewrites() {
+    return {
+      beforeFiles: legacyApiRewrites(process.env),
+      afterFiles: [],
+      fallback: [],
+    };
   },
 };
 
