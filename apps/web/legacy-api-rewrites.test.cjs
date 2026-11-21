@@ -26,6 +26,7 @@ test("incomplete or malformed configuration fails closed", () => {
     { BLANKLOGO_LEGACY_API_HOST: settings.BLANKLOGO_LEGACY_API_HOST },
     { BLANKLOGO_LEGACY_API_ORIGIN: settings.BLANKLOGO_LEGACY_API_ORIGIN },
     { ...settings, BLANKLOGO_LEGACY_API_HOST: "example.com/path" },
+    { ...settings, BLANKLOGO_LEGACY_API_HOST: "other-api.vercel.app" },
     { ...settings, BLANKLOGO_LEGACY_API_ORIGIN: "http://example.com" },
     { ...settings, BLANKLOGO_LEGACY_API_ORIGIN: "https://user:pass@example.com" },
     { ...settings, BLANKLOGO_LEGACY_API_ORIGIN: "https://example.com/path" },

@@ -6,7 +6,9 @@ changing the website's normal routes. When both
 build time, an exact-host rewrite sends that hostname's requests to the
 specified HTTPS origin. Neither variable is configured by this change.
 Setting only one, specifying an invalid origin, or routing the host back to
-itself fails the build.
+itself fails the build. The only admitted legacy host is
+`blank-logo-api.vercel.app`; the web middleware excludes that host so its
+preflights and uploads reach the rewrite before any session middleware.
 
 This is a compatibility bridge, not a complete consolidation. It keeps the
 separate upstream API and worker. Before enabling it or retiring any project:
@@ -36,3 +38,8 @@ node --test apps/web/legacy-api-rewrites.test.cjs \
 The web layout bundles the Inter Latin variable font locally instead of
 downloading it during a build. The file is from `@fontsource-variable/inter`
 version 5.2.8; its Open Font License is in `src/app/fonts/OFL-Inter.txt`.
+
+`legacy-api-app.integration.test.cjs` is run after a full build by the
+isolated Orion harness. It checks the built middleware matcher and forwards
+OPTIONS, 6 MiB and streamed 500 MiB requests to a local HTTPS upstream. It
+does not establish Vercel's hosted limits or upstream service parity.

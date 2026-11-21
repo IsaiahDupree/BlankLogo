@@ -31,6 +31,11 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    {
+      source: "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+      // Requests for the legacy API must reach the external rewrite directly:
+      // middleware would otherwise intercept preflights and large uploads.
+      missing: [{ type: "host", value: "blank-logo-api\\.vercel\\.app" }],
+    },
   ],
 };

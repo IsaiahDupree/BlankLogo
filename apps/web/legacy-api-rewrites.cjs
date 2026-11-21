@@ -10,8 +10,11 @@ function legacyApiRewrites(env) {
   if (!host || !rawOrigin) {
     throw new Error("Both BLANKLOGO_LEGACY_API_HOST and BLANKLOGO_LEGACY_API_ORIGIN are required");
   }
-  if (!/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/.test(host)) {
-    throw new Error("BLANKLOGO_LEGACY_API_HOST must be a hostname without a port or path");
+  // The middleware matcher excludes this exact hostname. An arbitrary host
+  // would otherwise enter middleware before the external rewrite and could
+  // change preflight responses or subject uploads to middleware body limits.
+  if (host !== "blank-logo-api.vercel.app") {
+    throw new Error("BLANKLOGO_LEGACY_API_HOST must be blank-logo-api.vercel.app");
   }
 
   let origin;
