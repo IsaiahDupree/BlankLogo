@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { Upload, Link as LinkIcon, Loader2, Sparkles, Video, X, CheckCircle, Download, Play, RotateCcw, Eye, Wifi, WifiOff, AlertTriangle } from "lucide-react";
 import { createBrowserClient } from "@supabase/ssr";
 import { useToast } from "@/components/toast";
+import { useVisiblePolling } from "@/hooks/use-visible-polling";
 import { trackGenerateRequested, trackMediaReady, trackDownload } from "@/lib/meta-pixel";
 import { trackDownloadClick } from "@/lib/posthog";
 import { upload, job as phJob, error as phError, generateRequestId, ui, platform as platformEvents, video as videoEvents, form as formEvents } from "@/lib/posthog-events";
@@ -78,12 +79,12 @@ export default function RemoveWatermarkPage() {
   const [connectionStatus, setConnectionStatus] = useState<"connected" | "disconnected" | "error">("connected");
   const [consecutiveFailures, setConsecutiveFailures] = useState(0);
   const router = useRouter();
-  const toast = useToast();
+  const { success: toastSuccess, error: toastError } = useToast();
 
-  const supabase = createBrowserClient(
+  const supabase = useMemo(() => createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  );
+  ), []);
 
   // Poll job status
   const pollJobStatus = useCallback(async (id: string) => {
@@ -145,7 +146,7 @@ export default function RemoveWatermarkPage() {
         if (status === "completed") {
           setIsProcessing(false);
           setSuccess(true);
-          toast.success("Watermark removed successfully!");
+          toastSuccess("Watermark removed successfully!");
           // Track MediaReady for Meta Pixel (key activation moment)
           trackMediaReady({ 
             jobId: job.jobId || job.id, 
@@ -168,7 +169,7 @@ export default function RemoveWatermarkPage() {
           setIsProcessing(false);
           const errorMsg = job.error || job.error_message || data.error || "Processing failed";
           setError(errorMsg);
-          toast.error(errorMsg);
+          toastError(errorMsg);
           // Track job failure for PostHog
           phJob.failed({
             job_id: job.jobId || job.id,
@@ -226,21 +227,12 @@ export default function RemoveWatermarkPage() {
       console.log("%c⚠️ Network hiccup during poll (will retry)", "color: orange; font-weight: bold;");
       logRemove("⚠️ Poll network issue (retrying):", err instanceof Error ? err.message : err);
     }
-  }, [supabase, toast]);
+  }, [supabase, toastSuccess, toastError]);
 
-  // Poll effect
-  useEffect(() => {
-    if (!jobId || !isProcessing) return;
-
-    const interval = setInterval(() => {
-      pollJobStatus(jobId);
-    }, 2000);
-
-    // Initial poll
-    pollJobStatus(jobId);
-
-    return () => clearInterval(interval);
-  }, [jobId, isProcessing, pollJobStatus]);
+  // Poll only the active job, without overlapping requests or hidden-tab polling.
+  useVisiblePolling(async () => {
+    if (jobId) await pollJobStatus(jobId);
+  }, Boolean(jobId && isProcessing), 10000, true, jobId);
 
   useEffect(() => {
     logRemove("✨ Remove watermark page loaded");
@@ -440,7 +432,7 @@ export default function RemoveWatermarkPage() {
       logRemove("❌ Error:", err);
       const errorMessage = err instanceof Error ? err.message : "Something went wrong";
       setError(errorMessage);
-      toast.error(errorMessage);
+      toastError(errorMessage);
       phError.ui({ error_code: 'E_UNKNOWN', route: '/app/remove', message: errorMessage });
     } finally {
       setLoading(false);

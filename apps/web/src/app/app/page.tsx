@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import Link from "next/link";
 import { Plus, Clock, CheckCircle, XCircle, Loader2, Video, RefreshCw, AlertCircle, Film } from "lucide-react";
 import { VideoThumbnail } from "@/components/video-thumbnail";
 import { createBrowserClient } from "@supabase/ssr";
 import { auth } from "@/lib/posthog-events";
+import { useVisiblePolling } from "@/hooks/use-visible-polling";
 
 interface BlJob {
   id: string;
@@ -107,10 +108,10 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [lastUpdate, setLastUpdate] = useState<Date>(new Date());
 
-  const supabase = createBrowserClient(
+  const supabase = useMemo(() => createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  );
+  ), []);
 
   const fetchJobs = useCallback(async () => {
     const { data, error } = await supabase
@@ -163,17 +164,11 @@ export default function DashboardPage() {
     checkActivation();
   }, [fetchJobs, supabase]);
 
-  // Poll for updates on active jobs
-  useEffect(() => {
-    const hasActiveJobs = jobs.some(j => 
-      ["queued", "claimed", "processing", "running", "uploading", "finalizing"].includes(j.status)
-    );
-    
-    if (!hasActiveJobs) return;
-
-    const interval = setInterval(fetchJobs, 2000); // Poll every 2 seconds
-    return () => clearInterval(interval);
-  }, [jobs, fetchJobs]);
+  // Realtime still provides updates; use a slower visible-tab fallback for active jobs.
+  const hasActiveJobs = jobs.some(j =>
+    ["queued", "claimed", "processing", "running", "uploading", "finalizing"].includes(j.status)
+  );
+  useVisiblePolling(fetchJobs, hasActiveJobs, 15000, false);
 
   // Subscribe to realtime updates
   useEffect(() => {

@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback } from "react";
 import { Zap, TrendingUp, TrendingDown } from "lucide-react";
 import Link from "next/link";
+import { useVisiblePolling } from "@/hooks/use-visible-polling";
 
 interface AnimatedCreditsProps {
   initialCredits: number;
@@ -13,8 +14,7 @@ export function AnimatedCredits({ initialCredits }: AnimatedCreditsProps) {
   const [isAnimating, setIsAnimating] = useState(false);
   const [changeType, setChangeType] = useState<"increase" | "decrease" | null>(null);
   const [changeAmount, setChangeAmount] = useState(0);
-  const [hasFetchedOnce, setHasFetchedOnce] = useState(false);
-  const pollIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const hasFetchedOnce = useRef(false);
   const creditsRef = useRef(initialCredits);
 
   const fetchCredits = useCallback(async (isInitialFetch = false) => {
@@ -28,7 +28,7 @@ export function AnimatedCredits({ initialCredits }: AnimatedCreditsProps) {
         const currentCredits = creditsRef.current;
         const shouldUpdate = isInitialFetch ? newCredits !== initialCredits : newCredits !== currentCredits;
         
-        if (shouldUpdate || (isInitialFetch && !hasFetchedOnce)) {
+        if (shouldUpdate || (isInitialFetch && !hasFetchedOnce.current)) {
           const diff = newCredits - currentCredits;
           creditsRef.current = newCredits;
           setCredits(newCredits);
@@ -45,26 +45,15 @@ export function AnimatedCredits({ initialCredits }: AnimatedCreditsProps) {
             }, 3000);
           }
         }
-        setHasFetchedOnce(true);
+        hasFetchedOnce.current = true;
       }
     } catch (error) {
       // Silently fail - credits will update on next poll
     }
-  }, [initialCredits, hasFetchedOnce]);
+  }, [initialCredits]);
 
-  // Immediate fetch on mount to fix stale server-side cache after OAuth redirect
-  useEffect(() => {
-    fetchCredits(true);
-    
-    // Poll every 30 seconds
-    pollIntervalRef.current = setInterval(() => fetchCredits(false), 30000);
-
-    return () => {
-      if (pollIntervalRef.current) {
-        clearInterval(pollIntervalRef.current);
-      }
-    };
-  }, [fetchCredits]);
+  // Sync on mount and while visible; a background tab does not poll.
+  useVisiblePolling(() => fetchCredits(!hasFetchedOnce.current), true, 30000);
 
   return (
     <Link 

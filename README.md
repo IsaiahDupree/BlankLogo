@@ -216,3 +216,13 @@ BlankLogo/
 ## License
 
 MIT
+
+### Web job and credit refresh
+
+While a removal is in progress, its status is checked ten seconds after the
+prior check finishes. The dashboard keeps its Realtime subscription and
+checks active jobs after fifteen seconds as a fallback. These timers stop while
+the tab is hidden and refresh immediately on return;
+customer jobs continue independently. The sidebar credit balance refreshes thirty seconds after each completed check while visible, and on return. Actual update timing also depends on
+network latency, Realtime availability and job processing. These client-side
+changes do not disable backend workers or set a provider spending limit.
